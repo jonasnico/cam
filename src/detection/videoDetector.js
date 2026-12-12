@@ -1,13 +1,7 @@
-import { FilesetResolver } from '@mediapipe/tasks-vision';
-import simdLoader from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
-import simdBinary from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url';
-import basicLoader from '@mediapipe/tasks-vision/vision_wasm_nosimd_internal.js?url';
-import basicBinary from '@mediapipe/tasks-vision/vision_wasm_nosimd_internal.wasm?url';
+import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
+import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url';
 
-const visionFiles = FilesetResolver.isSimdSupported().then(supported => ({
-  wasmLoaderPath: supported ? simdLoader : basicLoader,
-  wasmBinaryPath: supported ? simdBinary : basicBinary
-}));
+const visionFiles = { wasmLoaderPath, wasmBinaryPath };
 
 export function createVideoDetector(Landmarker, options) {
   let detector = null;
@@ -19,16 +13,15 @@ export function createVideoDetector(Landmarker, options) {
     if (detector) return detector;
     if (!initialization) {
       initialization = (async () => {
-        const files = await visionFiles;
         try {
-          detector = await Landmarker.createFromOptions(files, {
+          detector = await Landmarker.createFromOptions(visionFiles, {
             ...options,
             baseOptions: { ...options.baseOptions, delegate: 'GPU' },
             runningMode: 'VIDEO'
           });
         } catch (error) {
           console.warn('GPU tracking unavailable; trying CPU tracking:', error);
-          detector = await Landmarker.createFromOptions(files, {
+          detector = await Landmarker.createFromOptions(visionFiles, {
             ...options,
             baseOptions: { ...options.baseOptions, delegate: 'CPU' },
             runningMode: 'VIDEO'
